@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>脳トレゲーム</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:linear-gradient(135deg,#fdf6e3,#dff3ff);
+  text-align:center;
+  color:#333;
+}
+header{
+  background:#4f9cff;
+  color:white;
+  padding:20px;
+}
+.game-box{
+  max-width:700px;
+  margin:30px auto;
+  background:white;
+  padding:25px;
+  border-radius:20px;
+  box-shadow:0 10px 25px rgba(0,0,0,.15);
+}
+.status{
+  display:flex;
+  justify-content:space-around;
+  font-size:18px;
+  font-weight:bold;
+}
+.question{
+  font-size:30px;
+  min-height:90px;
+  margin:30px 0;
+  line-height:1.5;
+}
+.choices{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+}
+button{
+  border:none;
+  padding:16px;
+  border-radius:12px;
+  background:#4f9cff;
+  color:white;
+  font-size:20px;
+  cursor:pointer;
+}
+button:hover{
+  background:#267ee8;
+}
+.start-btn{
+  margin-top:25px;
+  background:#ff8c42;
+}
+.message{
+  margin-top:20px;
+  font-size:24px;
+  font-weight:bold;
+}
+.ad{
+  width:320px;
+  height:80px;
+  margin:20px auto;
+  border:2px dashed #999;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fafafa;
+  color:#777;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>脳トレチャレンジ</h1>
+  <p>計算・記憶・判断力・語彙力を鍛えよう！</p>
+</header>
+
+<div class="ad"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+     crossorigin="anonymous"></script>
+<!-- チェス -->
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-8398161859137802"
+     data-ad-slot="5599163841"
+     data-ad-format="auto"
+     data-full-width-responsive="true"></ins>
+<script>
+     (adsbygoogle = window.adsbygoogle || []).push({});
+</script></div>
+
+<div class="game-box">
+  <div class="status">
+    <div>スコア: <span id="score">0</span></div>
+    <div>残り時間: <span id="time">60</span>秒</div>
+    <div>レベル: <span id="level">1</span></div>
+  </div>
+
+  <div class="question" id="question">スタートを押してください</div>
+  <div class="choices" id="choices"></div>
+
+  <button class="start-btn" onclick="startGame()">スタート</button>
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+let score = 0;
+let time = 60;
+let level = 1;
+let correctAnswer = "";
+let timer;
+let gameRunning = false;
+let questionLock = false;
+
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const levelEl = document.getElementById("level");
+const questionEl = document.getElementById("question");
+const choicesEl = document.getElementById("choices");
+const messageEl = document.getElementById("message");
+
+function startGame(){
+  score = 0;
+  time = 60;
+  level = 1;
+  gameRunning = true;
+  questionLock = false;
+
+  scoreEl.textContent = score;
+  timeEl.textContent = time;
+  levelEl.textContent = level;
+  messageEl.textContent = "";
+
+  clearInterval(timer);
+
+  timer = setInterval(() => {
+    time--;
+    timeEl.textContent = time;
+    if(time <= 0) endGame();
+  }, 1000);
+
+  nextQuestion();
+}
+
+function endGame(){
+  gameRunning = false;
+  questionLock = true;
+  clearInterval(timer);
+  questionEl.textContent = "ゲーム終了！";
+  choicesEl.innerHTML = "";
+  messageEl.textContent = `最終スコア ${score} 点！`;
+}
+
+function nextQuestion(){
+  if(!gameRunning) return;
+
+  questionLock = false;
+  level = Math.floor(score / 5) + 1;
+  levelEl.textContent = level;
+
+  const questions = [
+    mathQuestion,
+    memoryQuestion,
+    wordLengthQuestion,
+    biggerNumberQuestion,
+    smallerNumberQuestion,
+    evenOddQuestion,
+    missingNumberQuestion,
+    countShapeQuestion,
+    firstLetterQuestion,
+    lastLetterQuestion,
+    reverseWordQuestion,
+    simpleLogicQuestion
+  ];
+
+  const q = questions[Math.floor(Math.random() * questions.length)];
+  q();
+}
+
+function mathQuestion(){
+  const max = 10 + level * 5;
+  const a = rand(1, max);
+  const b = rand(1, max);
+  const ops = ["+", "-", "×"];
+  const op = ops[rand(0, ops.length - 1)];
+
+  if(op === "+") correctAnswer = a + b;
+  if(op === "-") correctAnswer = a - b;
+  if(op === "×") correctAnswer = a * b;
+
+  questionEl.textContent = `${a} ${op} ${b} = ?`;
+  makeNumberChoices(correctAnswer);
+}
+
+function memoryQuestion(){
+  const nums = [];
+  const length = Math.min(3 + level, 8);
+
+  for(let i = 0; i < length; i++){
+    nums.push(rand(1, 9));
+  }
+
+  const targetIndex = rand(0, nums.length - 1);
+  correctAnswer = nums[targetIndex];
+
+  questionEl.textContent = `覚えて！ ${nums.join(" ")}`;
+  choicesEl.innerHTML = "";
+  questionLock = true;
+
+  setTimeout(() => {
+    if(!gameRunning) return;
+    questionLock = false;
+    questionEl.textContent = `${targetIndex + 1}番目の数字は？`;
+    makeNumberChoices(correctAnswer);
+  }, 1200);
+}
+
+function wordLengthQuestion(){
+  const words = ["さくら","りんご","ねこ","くるま","たいよう","すし","えんぴつ","かんらんしゃ","しんかんせん","たこやき"];
+  const word = randomItem(words);
+  correctAnswer = word.length;
+
+  questionEl.textContent = `「${word}」は何文字？`;
+  makeNumberChoices(correctAnswer);
+}
+
+function biggerNumberQuestion(){
+  const nums = [rand(1,99), rand(1,99), rand(1,99), rand(1,99)];
+  correctAnswer = Math.max(...nums);
+
+  questionEl.textContent = `一番大きい数字は？\n${nums.join("　")}`;
+  makeTextChoices(correctAnswer, nums);
+}
+
+function smallerNumberQuestion(){
+  const nums = [rand(1,99), rand(1,99), rand(1,99), rand(1,99)];
+  correctAnswer = Math.min(...nums);
+
+  questionEl.textContent = `一番小さい数字は？\n${nums.join("　")}`;
+  makeTextChoices(correctAnswer, nums);
+}
+
+function evenOddQuestion(){
+  const num = rand(1, 100);
+  correctAnswer = num % 2 === 0 ? "偶数" : "奇数";
+
+  questionEl.textContent = `${num} は偶数？奇数？`;
+  makeTextChoices(correctAnswer, ["偶数", "奇数", "どちらでもない", "わからない"]);
+}
+
+function missingNumberQuestion(){
+  const start = rand(1, 20);
+  const step = rand(1, 5);
+  const sequence = [
+    start,
+    start + step,
+    start + step * 2,
+    start + step * 3
+  ];
+
+  const hideIndex = rand(0, sequence.length - 1);
+  correctAnswer = sequence[hideIndex];
+  sequence[hideIndex] = "?";
+
+  questionEl.textContent = `? に入る数字は？\n${sequence.join(" → ")}`;
+  makeNumberChoices(correctAnswer);
+}
+
+function countShapeQuestion(){
+  const shapes = ["★", "●", "■", "▲"];
+  const target = randomItem(shapes);
+  const count = rand(2, 7);
+  const list = [];
+
+  for(let i = 0; i < count; i++) list.push(target);
+  for(let i = 0; i < rand(2, 6); i++) list.push(randomItem(shapes));
+
+  shuffle(list);
+
+  correctAnswer = list.filter(s => s === target).length;
+
+  questionEl.textContent = `${target} は何個ある？\n${list.join(" ")}`;
+  makeNumberChoices(correctAnswer);
+}
+
+function firstLetterQuestion(){
+  const words = ["さくら","りんご","ねこ","くるま","たいよう","すし","えんぴつ","たこやき"];
+  const word = randomItem(words);
+  correctAnswer = word[0];
+
+  questionEl.textContent = `「${word}」の最初の文字は？`;
+  makeTextChoices(correctAnswer, ["さ","り","ね","く","た","す","え","か"]);
+}
+
+function lastLetterQuestion(){
+  const words = ["さくら","りんご","ねこ","くるま","たいよう","すし","えんぴつ","たこやき"];
+  const word = randomItem(words);
+  correctAnswer = word[word.length - 1];
+
+  questionEl.textContent = `「${word}」の最後の文字は？`;
+  makeTextChoices(correctAnswer, ["ら","ご","こ","ま","う","し","つ","き"]);
+}
+
+function reverseWordQuestion(){
+  const words = ["ねこ","すし","いぬ","かさ","くるま"];
+  const word = randomItem(words);
+  correctAnswer = word.split("").reverse().join("");
+
+  questionEl.textContent = `「${word}」を逆から読むと？`;
+
+  const options = [
+    correctAnswer,
+    word,
+    word + "ん",
+    correctAnswer + "ー"
+  ];
+
+  makeTextChoices(correctAnswer, options);
+}
+
+function simpleLogicQuestion(){
+  const questions = [
+    {
+      q:"朝に使うものはどれ？",
+      a:"歯ブラシ",
+      c:["歯ブラシ","まくら","テレビ","くつ"]
+    },
+    {
+      q:"空を飛ぶものはどれ？",
+      a:"ひこうき",
+      c:["ひこうき","りんご","いす","本"]
+    },
+    {
+      q:"水に浮きやすいものはどれ？",
+      a:"船",
+      c:["船","石","鉄球","砂"]
+    },
+    {
+      q:"冬に使うことが多いものは？",
+      a:"マフラー",
+      c:["マフラー","うちわ","水着","サンダル"]
+    }
+  ];
+
+  const item = randomItem(questions);
+  correctAnswer = item.a;
+  questionEl.textContent = item.q;
+  makeTextChoices(correctAnswer, item.c);
+}
+
+function makeNumberChoices(answer){
+  choicesEl.innerHTML = "";
+
+  const choices = [answer];
+  let attempts = 0;
+
+  while(choices.length < 4 && attempts < 100){
+    attempts++;
+    const fake = answer + rand(-8, 8);
+    if(fake !== answer && !choices.includes(fake)){
+      choices.push(fake);
+    }
+  }
+
+  while(choices.length < 4){
+    const extra = answer + choices.length + 1;
+    if(!choices.includes(extra)) choices.push(extra);
+  }
+
+  shuffle(choices);
+  drawChoices(choices);
+}
+
+function makeTextChoices(answer, options){
+  choicesEl.innerHTML = "";
+
+  const choices = [answer];
+  shuffle(options);
+
+  for(const option of options){
+    if(choices.length >= 4) break;
+    if(!choices.includes(option)) choices.push(option);
+  }
+
+  while(choices.length < 4){
+    choices.push("なし");
+  }
+
+  shuffle(choices);
+  drawChoices(choices);
+}
+
+function drawChoices(choices){
+  choices.forEach(choice => {
+    const btn = document.createElement("button");
+    btn.textContent = choice;
+    btn.onclick = () => checkAnswer(choice);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function checkAnswer(choice){
+  if(!gameRunning || questionLock) return;
+
+  questionLock = true;
+
+  if(choice === correctAnswer){
+    score++;
+    scoreEl.textContent = score;
+    messageEl.textContent = "正解！";
+    messageEl.style.color = "green";
+  }else{
+    messageEl.textContent = "不正解！";
+    messageEl.style.color = "red";
+  }
+
+  setTimeout(() => {
+    messageEl.textContent = "";
+    nextQuestion();
+  }, 600);
+}
+
+function rand(min, max){
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function randomItem(array){
+  return array[rand(0, array.length - 1)];
+}
+
+function shuffle(array){
+  for(let i = array.length - 1; i > 0; i--){
+    const j = rand(0, i);
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+</script>
+
+</body>
+</html>
